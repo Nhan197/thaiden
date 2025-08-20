@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đề thi số 1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-size: 1.25rem; } /* Font to hơn 2 cỡ */
+    #countdown { font-size: 2.5rem; font-weight: bold; color: red; }
+    .progress-bar { height: 20px; background-color: #ef4444; transition: width 1s linear; }
+    .question-number, .question-label { color: red; font-weight: bold; }
+    .question-box { margin-bottom: 2rem; }
+    .choice { margin-left: 1.5rem; }
+    .answer-box { display: block; margin: 0.5rem 0; }
+    .notify { position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%);
+              background: white; padding: 2rem; border: 3px solid red; font-size: 2rem;
+              display: none; z-index: 1000; text-align: center; }
+  </style>
+</head>
+<body class="p-4 font-sans">
+  <div id="header" class="flex justify-between items-center mb-4">
+    <div class="text-xl font-bold">Tên thí sinh: BẠCH THÁI HÒA</div>
+    <div>
+      <div id="countdown"></div>
+      <div class="w-full bg-gray-200">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="exam">
+    <div class="question-box">
+      <div class="question-number">Câu 1:</div>
+      <div>Nội dung câu hỏi mẫu 1?</div>
+      <input type="text" class="answer-box w-full border p-2" placeholder="Trả lời...">
+      <textarea class="w-full border p-2 mt-2" placeholder="Ý kiến khác?"></textarea>
+    </div>
+
+    <div class="question-box">
+      <div class="question-number">Câu 2:</div>
+      <div>Nội dung câu hỏi mẫu 2?</div>
+      <div class="choice">a. <input type="text" class="answer-box border p-1"></div>
+      <div class="choice">b. <input type="text" class="answer-box border p-1"></div>
+      <textarea class="w-full border p-2 mt-2" placeholder="Ý kiến khác?"></textarea>
+    </div>
+
+    <div class="question-box">
+      <div class="question-number">Câu 4:</div>
+      <div>Bảng nhiệt độ đồng đặc các chất:</div>
+      <img src="assets/bang-nhiet-do.png" alt="Bảng nhiệt độ" class="my-2 border">
+      <input type="text" class="answer-box w-full border p-2" placeholder="Trả lời...">
+      <textarea class="w-full border p-2 mt-2" placeholder="Ý kiến khác?"></textarea>
+    </div>
+  </div>
+
+  <div id="afterSubmit" class="hidden mt-4">
+    <div class="mt-4">
+      <label>Bạn nghĩ mình được bao nhiêu điểm?</label>
+      <select id="selfScore" class="border p-2">
+        <option>0-1</option><option>1-2</option><option>2-3</option><option>3-4</option>
+        <option>4-5</option><option>5-6</option><option>6-7</option><option>7-8</option>
+        <option>8-9</option><option>9-10</option>
+      </select>
+    </div>
+    <button onclick="downloadPDF()" class="bg-green-600 text-white px-4 py-2 mt-4">Lưu file PDF kết quả</button>
+    <button onclick="reviewExam()" class="bg-blue-600 text-white px-4 py-2 mt-4">Xem lại bài</button>
+    <button onclick="restartExam()" class="bg-yellow-600 text-white px-4 py-2 mt-4">Làm lại bài</button>
+  </div>
+
+  <button id="submitBtn" onclick="submitExam()" class="bg-red-600 text-white px-4 py-2 mt-4">Nộp bài</button>
+
+  <div id="notifyBox" class="notify">
+    <div id="notifyMsg"></div>
+    <button onclick="closeNotify()" class="mt-4 px-4 py-2 bg-blue-500 text-white">Bỏ qua</button>
+  </div>
+
+  <script>
+    let duration = 80 * 60; // 80 phút
+    let startTime = new Date();
+    let endTime = Date.now() + duration*1000;
+    let timerInterval;
+
+    function startTimer() {
+      timerInterval = setInterval(()=>{
+        let now = Date.now();
+        let diff = Math.max(0, Math.floor((endTime - now)/1000));
+        let m = Math.floor(diff/60), s = diff%60;
+        document.getElementById('countdown').innerText = m+":"+s;
+        let percent = (diff/(80*60))*100;
+        document.getElementById('progressBar').style.width = percent+"%";
+        if([15*60, 10*60, 5*60].includes(diff)){
+          showNotify("Còn " + (diff/60) + " phút!");
+        }
+        if(diff<=0){ clearInterval(timerInterval); submitExam(); }
+      },1000);
+    }
+    startTimer();
+
+    function showNotify(msg){
+      document.getElementById('notifyMsg').innerText = msg;
+      document.getElementById('notifyBox').style.display = "block";
+    }
+    function closeNotify(){
+      document.getElementById('notifyBox').style.display = "none";
+    }
+
+    function submitExam(){
+      document.getElementById('exam').classList.add('hidden');
+      document.getElementById('submitBtn').classList.add('hidden');
+      document.getElementById('afterSubmit').classList.remove('hidden');
+      window.submittedAt = new Date();
+    }
+
+    function downloadPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text("Kết quả đề 1", 10, 10);
+      let y = 20;
+      document.querySelectorAll('.question-box').forEach((q,i)=>{
+        let qText = q.querySelector('.question-number').innerText + " " + q.children[1].innerText;
+        doc.text(qText, 10, y); y+=10;
+        let ans = q.querySelectorAll('input, textarea');
+        ans.forEach(el=>{ 
+          let val = el.value;
+          if(val.trim()!==""){
+            doc.text("→ " + val, 15, y); y+=10;
+          }
+        });
+      });
+      doc.text("Tự đánh giá: " + document.getElementById('selfScore').value, 10, y+10);
+      doc.text("Giờ bắt đầu: " + startTime.toLocaleString(), 10, y+20);
+      doc.text("Giờ nộp: " + new Date().toLocaleString(), 10, y+30);
+      doc.save("Kết quả đề 1.pdf");
+    }
+
+    function reviewExam(){
+      document.getElementById('exam').classList.remove('hidden');
+    }
+
+    function restartExam(){
+      location.reload();
+    }
+  </script>
+</body>
+</html>
